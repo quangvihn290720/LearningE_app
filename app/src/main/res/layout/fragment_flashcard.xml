@@ -143,14 +143,29 @@
                     android:textColor="@color/feat_learn"
                     tools:text="/ˈmʌðər/" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_flash_speak"
-                    style="@style/Widget.LearningE.RoundButton"
-                    android:layout_width="@dimen/flash_speak"
-                    android:layout_height="@dimen/flash_speak"
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_4"
-                    android:contentDescription="@string/word_speak"
-                    app:icon="@drawable/ic_volume" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_flash_speak"
+                        style="@style/Widget.LearningE.RoundButton"
+                        android:layout_width="@dimen/flash_speak"
+                        android:layout_height="@dimen/flash_speak"
+                        android:contentDescription="@string/word_speak"
+                        app:icon="@drawable/ic_volume" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_flash_speak_slow"
+                        style="@style/Widget.LearningE.RoundButton.Light"
+                        android:layout_width="@dimen/flash_speak"
+                        android:layout_height="@dimen/flash_speak"
+                        android:layout_marginStart="@dimen/space_3"
+                        android:contentDescription="@string/word_speak_slow"
+                        app:icon="@drawable/ic_snail" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout

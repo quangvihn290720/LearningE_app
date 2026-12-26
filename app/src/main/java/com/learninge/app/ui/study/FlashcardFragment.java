@@ -126,6 +126,7 @@ public class FlashcardFragment extends BaseFragment {
         binding.tvFront.setText(word.term());
         showOrHide(binding.tvFrontReading, word.reading());
         Speaker.bind(binding.btnFlashSpeak, tts, word.term(), card.language());
+        Speaker.bindSlow(binding.btnFlashSpeakSlow, tts, word.term(), card.language());
         binding.tvBackTerm.setText(word.reading() == null ? word.term()
                 : getString(R.string.study_term_reading, word.term(), word.reading()));
         binding.tvBackMeaning.setText(word.meaning());

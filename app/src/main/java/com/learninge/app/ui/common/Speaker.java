@@ -18,7 +18,19 @@ public final class Speaker {
     }
 
     public static void bind(View button, TtsHelper tts, String text, Language language) {
-        button.setOnClickListener(v -> tts.speak(text, language.ttsLocale(), () -> showUnavailable(button, language)));
+        bind(button, tts, text, language, TtsHelper.NORMAL_RATE);
+    }
+
+    /**
+     * Nút ốc sên: đọc chậm 0.6 lần để nghe rõ từng âm.
+     */
+    public static void bindSlow(View button, TtsHelper tts, String text, Language language) {
+        bind(button, tts, text, language, TtsHelper.SLOW_RATE);
+    }
+
+    private static void bind(View button, TtsHelper tts, String text, Language language, float rate) {
+        button.setOnClickListener(v -> tts.speak(text, language.ttsLocale(), rate,
+                () -> showUnavailable(button, language)));
     }
 
     private static void showUnavailable(View anchor, Language language) {
