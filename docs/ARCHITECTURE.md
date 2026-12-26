@@ -46,6 +46,7 @@ Một thao tác điển hình, ví dụ chấm một thẻ flashcard: `Flashcard
 | Tính năng | Giao diện (`ui/…`) | Nghiệp vụ chính |
 |---|---|---|
 | Đăng ký, đăng nhập, quên mật khẩu, thiết lập lần đầu, khách | `auth` | `AuthService`, `AccountRules` |
+| Đăng nhập với Google, xác thực email bằng mã 6 số, chống bot Turnstile ở Đăng ký ([SETUP-AUTH.md](SETUP-AUTH.md)) | `common/GoogleSignIn`, `auth/VerifyEmailFragment`, `auth/TurnstileView` | `AuthService`, `VerificationCodeRules`, `ResendCountdown`, `TurnstileRules` |
 | Chủ đề, danh sách từ, chi tiết từ, phát âm (thường và chậm 0.6x), yêu thích | `learn`, `common/TtsHelper`, `common/Speaker` | `DeckService`, `FavoriteDao` |
 | Luyện phát âm: nói vào micro, chấm điểm 0–100 | `common/PronunciationPractice` (trình nhận dạng giọng nói của máy) | `PronunciationScorer` (Levenshtein) |
 | Học từ mới và ôn tập (Leitner 5 hộp, giãn cách 1-2-4-7-14 ngày, tối đa 50 thẻ/phiên; thẻ hay quên ôn trước) | `study` | `StudyService`, `LeitnerScheduler`, `ReviewPriority` |
@@ -83,6 +84,8 @@ CSDL `learninge.db` (phiên bản hiện tại trong `DatabaseHelper.DATABASE_VE
 ## 6. Bảo mật
 
 - Mật khẩu chỉ gửi lên server qua gRPC và được băm ở server; app chỉ giữ **token phiên**, mã hóa AES-GCM bằng khóa Android Keystore (`TokenStore`).
+- Đăng nhập Google chỉ gửi ID token lên server, server tự kiểm chữ ký với khóa của Google. Tài khoản chưa xác thực email bị server chặn đồng bộ và bảng xếp hạng (`EMAIL_NOT_VERIFIED`), app đưa về màn Xác thực email thay vì đăng xuất. Cờ xác thực, có mật khẩu, đã liên kết Google giữ trong `SessionStore`, CSDL không đổi.
+- WebView của Turnstile là WebView duy nhất bật JavaScript và chỉ tải `challenges.cloudflare.com`.
 - Bản release **luôn dùng TLS**. Bản debug chỉ cho kết nối không mã hóa tới emulator (`10.0.2.2`, `localhost`) hoặc IP LAN khai báo sẵn (`PlaintextPolicy`).
 - Mọi SQL dùng tham số `?`; import CSV giới hạn 1 MB / 2000 dòng và ghi trong một giao dịch.
 

@@ -34,6 +34,10 @@ Cấu hình đặt trong `local.properties` (hoặc `~/.gradle/gradle.properties
 | `learninge.grpcLanHosts` | (trống) | Bản debug trên máy thật: IP LAN của máy chạy server, cách nhau bởi dấu phẩy. Chỉ host trong danh sách này (và emulator) mới được kết nối không mã hóa |
 | `learninge.releaseGrpcHost` | `api.vinhlinh-story.live` (trong `gradle.properties`) | Bản release: tên miền server — release luôn dùng TLS, build dừng nếu trống |
 | `learninge.releaseGrpcPort` | `443` | Bản release: cổng |
+| `learninge.googleWebClientId` | (trống) | Web client ID OAuth của Google, trùng `GOOGLE_CLIENT_IDS` của server. Trống thì ẩn nút Đăng nhập với Google |
+| `learninge.turnstileSiteKey`, `learninge.turnstileHost` | (trống) | Site key và tên miền của widget Cloudflare Turnstile ở màn Đăng ký. Trống thì không hiện ô Turnstile |
+
+Cách lấy các khóa này từng bước: [SETUP-AUTH.md](SETUP-AUTH.md).
 
 Bản debug hiện địa chỉ server đang dùng ở màn Trạng thái đồng bộ (tab Tôi).
 
@@ -91,6 +95,7 @@ tools/sync-proto.ps1 -Server D:\path\to\LearningE_Server     # cập nhật prot
 | Sync báo Android Gradle Plugin không được hỗ trợ | Cập nhật Android Studio; đừng hạ phiên bản AGP trong `gradle/libs.versions.toml` |
 | `proto khác proto.lock` | Ai đó sửa tay file `.proto`: hoàn tác, chạy `tools/sync-proto.ps1` |
 | `Bản release cần learninge.releaseGrpcHost` | Thêm khóa đó vào `local.properties` (mục 2) |
+| Không thấy nút Google, ô Turnstile, hoặc đăng nhập Google lỗi | Xem [SETUP-AUTH.md](SETUP-AUTH.md) mục 5 |
 | Đăng nhập báo mất mạng / không kết nối được server | Server chưa chạy, sai host/port; trên máy thật bản debug phải khai `learninge.grpcLanHosts` |
 | Crash sau khi đổi lược đồ CSDL | Quên tăng `DATABASE_VERSION` / thiếu `onUpgrade`; khi phát triển có thể gỡ app để tạo CSDL mới |
 | Bấm loa không đọc | Máy thiếu giọng đọc: Cài đặt → Ngôn ngữ → Chuyển văn bản thành giọng nói → tải giọng tiếng Anh |
