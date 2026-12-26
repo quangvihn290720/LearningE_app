@@ -13,7 +13,9 @@ import com.learninge.app.core.ServiceLocator;
 public class SplashViewModel extends ViewModel {
 
     enum State {
-        LOADING, SIGNED_IN, SIGNED_OUT, SEED_FAILED
+        LOADING, SIGNED_IN, SIGNED_OUT, SEED_FAILED,
+        /** Đã đăng nhập tài khoản nhưng email chưa xác thực. */
+        NEEDS_VERIFICATION
     }
 
     private final MutableLiveData<State> state = new MutableLiveData<>();
@@ -40,6 +42,8 @@ public class SplashViewModel extends ViewModel {
                 state.postValue(State.SEED_FAILED);
             } else if (forceLogin) {
                 state.postValue(State.SIGNED_OUT);
+            } else if (services.sessionStore().needsEmailVerification()) {
+                state.postValue(State.NEEDS_VERIFICATION);
             } else {
                 state.postValue(services.sessionStore().hasSession() ? State.SIGNED_IN : State.SIGNED_OUT);
             }

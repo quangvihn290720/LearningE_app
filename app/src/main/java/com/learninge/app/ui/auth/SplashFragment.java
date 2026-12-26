@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.learninge.app.NavAuthDirections;
 import com.learninge.app.R;
 import com.learninge.app.databinding.FragmentSplashBinding;
 import com.learninge.app.ui.common.BaseFragment;
@@ -49,6 +50,8 @@ public class SplashFragment extends BaseFragment {
         } else if (state == SplashViewModel.State.SIGNED_OUT) {
             NavHostFragment.findNavController(this)
                     .navigate(SplashFragmentDirections.actionSplashToLogin());
+        } else if (state == SplashViewModel.State.NEEDS_VERIFICATION) {
+            NavHostFragment.findNavController(this).navigate(NavAuthDirections.actionGlobalVerifyEmail());
         }
     }
 }

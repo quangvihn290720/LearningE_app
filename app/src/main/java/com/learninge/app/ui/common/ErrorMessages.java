@@ -60,6 +60,18 @@ public final class ErrorMessages {
                 return R.string.deck_read_only;
             case NOT_FOUND:
                 return R.string.error_not_found;
+            case EMAIL_NOT_VERIFIED:
+                return R.string.error_email_not_verified;
+            case INVALID_VERIFICATION_CODE:
+                return R.string.error_invalid_verification_code;
+            case VERIFICATION_CODE_EXPIRED:
+                return R.string.error_verification_code_expired;
+            case GOOGLE_TOKEN_INVALID:
+                return R.string.error_google_token_invalid;
+            case GOOGLE_SIGN_IN_DISABLED:
+                return R.string.error_google_sign_in_disabled;
+            case TURNSTILE_FAILED:
+                return R.string.error_turnstile_failed;
             default:
                 return R.string.error_generic;
         }

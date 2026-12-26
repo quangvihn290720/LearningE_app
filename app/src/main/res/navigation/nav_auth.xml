@@ -5,6 +5,17 @@
     android:id="@+id/nav_auth"
     app:startDestination="@id/splash_fragment">
 
+    <!-- Đã đăng nhập nhưng email chưa xác thực: bỏ mọi màn trước đó, back thoát app. -->
+    <action
+        android:id="@+id/action_global_verify_email"
+        app:destination="@id/verify_email_fragment"
+        app:enterAnim="@anim/nav_enter"
+        app:exitAnim="@anim/nav_exit"
+        app:popEnterAnim="@anim/nav_pop_enter"
+        app:popExitAnim="@anim/nav_pop_exit"
+        app:popUpTo="@id/nav_auth"
+        app:popUpToInclusive="true" />
+
     <fragment
         android:id="@+id/splash_fragment"
         android:name="com.learninge.app.ui.auth.SplashFragment"
@@ -63,6 +74,28 @@
         android:id="@+id/setup_fragment"
         android:name="com.learninge.app.ui.auth.SetupFragment"
         tools:layout="@layout/fragment_setup" />
+
+    <fragment
+        android:id="@+id/verify_email_fragment"
+        android:name="com.learninge.app.ui.auth.VerifyEmailFragment"
+        tools:layout="@layout/fragment_verify_email">
+
+        <!-- true: vừa đăng ký, máy chủ đã gửi mã; xác thực xong thì tới màn Thiết lập. -->
+        <argument
+            android:name="afterRegister"
+            android:defaultValue="false"
+            app:argType="boolean" />
+
+        <action
+            android:id="@+id/action_verify_email_to_setup"
+            app:destination="@id/setup_fragment"
+            app:enterAnim="@anim/nav_enter"
+            app:exitAnim="@anim/nav_exit"
+            app:popEnterAnim="@anim/nav_pop_enter"
+            app:popExitAnim="@anim/nav_pop_exit"
+            app:popUpTo="@id/verify_email_fragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/forgot_password_fragment"

@@ -14,6 +14,12 @@ public final class SessionStore {
     private static final String KEY_IS_GUEST = "is_guest";
     /** DeleteAccount: id cần xoá lại dữ liệu cục bộ khi lần xoá trước đó lỗi. */
     private static final String KEY_CLEANUP_PENDING = "cleanup_pending_user_id";
+    // Cờ của tài khoản theo máy chủ, kèm id người dùng cục bộ. Không lưu trong CSDL để không đổi lược đồ.
+    private static final String KEY_EMAIL_VERIFIED = "email_verified_";
+    private static final String KEY_HAS_PASSWORD = "has_password_";
+    private static final String KEY_GOOGLE_LINKED = "google_linked_";
+    /** Mốc epoch ms được gửi lại mã xác thực email. */
+    private static final String KEY_RESEND_AT = "verify_resend_at_";
 
     private final Context context;
 
@@ -46,7 +52,67 @@ public final class SessionStore {
     }
 
     public void signOut() {
-        prefs().edit().remove(KEY_USER_ID).remove(KEY_IS_GUEST).apply();
+        long userId = userId();
+        SharedPreferences.Editor editor = prefs().edit().remove(KEY_USER_ID).remove(KEY_IS_GUEST);
+        if (userId != NO_USER) {
+            editor.remove(KEY_EMAIL_VERIFIED + userId).remove(KEY_HAS_PASSWORD + userId)
+                    .remove(KEY_GOOGLE_LINKED + userId).remove(KEY_RESEND_AT + userId);
+        }
+        editor.apply();
+    }
+
+    /**
+     * Lưu cờ tài khoản máy chủ trả. Gọi trước {@link #signIn} để màn hình khởi động đọc được ngay.
+     */
+    public void saveAccountFlags(long userId, boolean emailVerified, boolean hasPassword, boolean googleLinked) {
+        prefs().edit()
+                .putBoolean(KEY_EMAIL_VERIFIED + userId, emailVerified)
+                .putBoolean(KEY_HAS_PASSWORD + userId, hasPassword)
+                .putBoolean(KEY_GOOGLE_LINKED + userId, googleLinked)
+                .apply();
+    }
+
+    /**
+     * Mặc định true: tài khoản đăng nhập trước khi có xác thực email không bị chặn ở máy; nếu server yêu cầu thì
+     * trả EMAIL_NOT_VERIFIED và cờ được hạ xuống.
+     */
+    public boolean isEmailVerified() {
+        return prefs().getBoolean(KEY_EMAIL_VERIFIED + userId(), true);
+    }
+
+    public void setEmailVerified(boolean verified) {
+        long userId = userId();
+        if (userId != NO_USER) {
+            prefs().edit().putBoolean(KEY_EMAIL_VERIFIED + userId, verified).apply();
+        }
+    }
+
+    /**
+     * Đã đăng nhập tài khoản (không phải Khách) mà email chưa xác thực.
+     */
+    public boolean needsEmailVerification() {
+        return isSignedIn() && !isEmailVerified();
+    }
+
+    /** false: tài khoản chỉ có Google, không đổi mật khẩu được, xoá tài khoản bằng Google. */
+    public boolean hasPassword() {
+        return prefs().getBoolean(KEY_HAS_PASSWORD + userId(), true);
+    }
+
+    public boolean isGoogleLinked() {
+        return prefs().getBoolean(KEY_GOOGLE_LINKED + userId(), false);
+    }
+
+    /** Mốc epoch ms được gửi lại mã xác thực email, 0 = gửi được ngay. */
+    public long resendAvailableAt() {
+        return prefs().getLong(KEY_RESEND_AT + userId(), 0);
+    }
+
+    public void setResendAvailableAt(long epochMillis) {
+        long userId = userId();
+        if (userId != NO_USER) {
+            prefs().edit().putLong(KEY_RESEND_AT + userId, epochMillis).apply();
+        }
     }
 
     public void markCleanupPending(long userId) {

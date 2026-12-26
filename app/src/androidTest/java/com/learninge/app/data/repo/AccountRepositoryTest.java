@@ -66,7 +66,7 @@ public class AccountRepositoryTest {
     }
 
     private static RemoteSession session(String userId, String email) {
-        return new RemoteSession("token", 0, userId, email, "minh", "Minh", 5);
+        return new RemoteSession("token", 0, userId, email, "minh", "Minh", 5, true, true, false);
     }
 
     private int number(String sql) {

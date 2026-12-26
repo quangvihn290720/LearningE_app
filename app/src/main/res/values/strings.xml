@@ -615,4 +615,39 @@
     <string name="me_profile_offline">Cần kết nối mạng để sửa hồ sơ</string>
     <string name="home_zero">0</string>
     <string name="quiz_history_score">%1$d%%</string>
+
+    <!-- Đăng nhập với Google -->
+    <string name="google_sign_in">Đăng nhập với Google</string>
+    <string name="google_or">hoặc</string>
+    <string name="google_no_account">Máy này chưa có tài khoản Google nào để đăng nhập. Thêm tài khoản Google trong Cài đặt rồi thử lại.</string>
+    <string name="google_failed">Không đăng nhập được bằng Google. Vui lòng thử lại.</string>
+    <string name="error_google_token_invalid">Google không xác nhận được tài khoản. Vui lòng thử lại.</string>
+    <string name="error_google_sign_in_disabled">Máy chủ chưa bật đăng nhập bằng Google.</string>
+
+    <!-- Xác thực email -->
+    <string name="verify_email_title">Xác thực email</string>
+    <string name="verify_email_subtitle">Một bước nữa là xong</string>
+    <string name="verify_email_message">Nhập mã gồm 6 chữ số đã gửi tới %1$s. Không thấy thư thì xem cả mục Thư rác.</string>
+    <string name="verify_email_code">Mã xác thực</string>
+    <string name="verify_email_submit">Xác nhận</string>
+    <string name="verify_email_resend">Gửi lại mã</string>
+    <string name="verify_email_resend_wait">Gửi lại mã sau %1$d giây</string>
+    <string name="verify_email_sent">Đã gửi mã mới. Mã cũ không dùng được nữa.</string>
+    <string name="verify_email_logout">Đăng xuất</string>
+    <string name="verify_email_logout_message">Đăng xuất khỏi tài khoản này? Dữ liệu học trên máy của tài khoản sẽ bị xóa.</string>
+    <string name="verify_email_code_format">Mã gồm đúng 6 chữ số</string>
+    <string name="error_email_not_verified">Cần xác thực email để đồng bộ và xem bảng xếp hạng</string>
+    <string name="error_invalid_verification_code">Mã xác thực không đúng</string>
+    <string name="error_verification_code_expired">Mã đã hết hạn. Bấm Gửi lại mã để nhận mã mới.</string>
+
+    <!-- Chống bot khi đăng ký (Cloudflare Turnstile) -->
+    <string name="turnstile_waiting">Đang xác minh, đợi một chút rồi bấm Đăng ký</string>
+    <string name="turnstile_done">Đã xác minh</string>
+    <string name="turnstile_failed">Xác minh không thành công hoặc đã hết hạn</string>
+    <string name="turnstile_retry">Thử lại</string>
+    <string name="error_turnstile_failed">Không xác minh được bạn là người thật, hãy thử lại</string>
+
+    <!-- Xóa tài khoản chỉ có Google -->
+    <string name="me_delete_google_message">Toàn bộ dữ liệu học trên máy và trên máy chủ sẽ bị xóa vĩnh viễn. Chọn lại tài khoản Google của bạn để xác nhận.</string>
+    <string name="me_delete_google_confirm">Xác nhận bằng Google</string>
 </resources>

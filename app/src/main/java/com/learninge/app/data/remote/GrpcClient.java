@@ -41,6 +41,8 @@ public class GrpcClient {
     private ManagedChannel channel;
     private SessionListener sessionListener = reason -> {
     };
+    private Runnable unverifiedListener = () -> {
+    };
 
     public GrpcClient(ServerConfig config, TokenStore tokens, NetworkMonitor network, Executor io) {
         this.config = config;
@@ -56,6 +58,13 @@ public class GrpcClient {
 
     public void setSessionListener(SessionListener listener) {
         sessionListener = listener;
+    }
+
+    /**
+     * Được báo khi server từ chối vì tài khoản chưa xác thực email. Phiên vẫn còn, không đăng xuất.
+     */
+    public void setUnverifiedListener(Runnable listener) {
+        unverifiedListener = listener;
     }
 
     /**
@@ -92,6 +101,8 @@ public class GrpcClient {
         } else if (hadToken && (error.error == ErrorCode.UNAUTHENTICATED
                 || error.error == ErrorCode.ACCOUNT_DELETED)) {
             sessionListener.onSessionEnded(error.error);
+        } else if (hadToken && error.error == ErrorCode.EMAIL_NOT_VERIFIED) {
+            unverifiedListener.run();
         }
     }
 

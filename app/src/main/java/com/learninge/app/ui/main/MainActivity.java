@@ -54,6 +54,15 @@ public class MainActivity extends AppCompatActivity implements StatusBarHost {
                 startActivity(AuthActivity.newTask(this, reason));
             }
         });
+        // Máy chủ đòi xác thực email (Sync, Leaderboard): không đăng xuất, mở màn nhập mã qua màn hình chờ.
+        events.unverified().observe(this, flag -> {
+            if (flag != null) {
+                events.consumeUnverified();
+                if (LearningEApp.services(this).sessionStore().needsEmailVerification()) {
+                    startActivity(AuthActivity.newTask(this, null));
+                }
+            }
+        });
 
         NavHostFragment host = binding.navHostMain.getFragment();
         NavController navController = host.getNavController();

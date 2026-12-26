@@ -18,6 +18,9 @@ service AuthService {
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);             // EP-17
   rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);          // EP-18
   rpc RevokeOtherSessions(RevokeOtherSessionsRequest) returns (RevokeOtherSessionsResponse);  // EP-19
+  rpc SignInWithGoogle(GoogleSignInRequest) returns (AuthSession);                  // EP-20, công khai
+  rpc SendVerificationEmail(SendVerificationEmailRequest) returns (SendVerificationEmailResponse);  // EP-21
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);                // EP-22
 }
 
 message RegisterRequest {
@@ -28,6 +31,7 @@ message RegisterRequest {
   int32 security_question_id = 5;   // 1..5
   string security_answer = 6;
   string device_name = 7;           // "" = không có
+  string turnstile_token = 8;       // token Cloudflare Turnstile; server có TURNSTILE_SECRET thì bắt buộc
 }
 message LoginRequest {
   string email = 1;
@@ -64,7 +68,10 @@ message ResetPasswordRequest {
   string new_password = 3;
   string device_name = 4;
 }
-message DeleteAccountRequest { string password = 1; }
+message DeleteAccountRequest {
+  string password = 1;
+  string google_id_token = 2;       // tài khoản chỉ có Google (has_password = false): ID token mới lấy
+}
 message DeleteAccountResponse {}
 message ListSessionsRequest {}
 message ListSessionsResponse { repeated DeviceSession sessions = 1; }   // dùng gần nhất trước
@@ -80,3 +87,17 @@ message RevokeSessionRequest { int64 id = 1; }                          // khôn
 message RevokeSessionResponse {}
 message RevokeOtherSessionsRequest {}
 message RevokeOtherSessionsResponse { int32 revoked = 1; }
+
+// Đăng nhập hoặc tạo tài khoản bằng Google. Email trùng tài khoản có sẵn thì liên kết vào tài khoản đó.
+message GoogleSignInRequest {
+  string id_token = 1;              // ID token từ Credential Manager, aud = Web client ID của server
+  string device_name = 2;
+}
+message SendVerificationEmailRequest {}
+message SendVerificationEmailResponse {
+  int32 resend_after_seconds = 1;   // chờ bấy nhiêu giây mới gửi lại được
+  bool already_verified = 2;        // true thì không gửi gì
+  int32 code_ttl_seconds = 3;       // mã hết hạn sau bấy nhiêu giây
+}
+message VerifyEmailRequest { string code = 1; }                       // 6 chữ số
+message VerifyEmailResponse { User user = 1; }

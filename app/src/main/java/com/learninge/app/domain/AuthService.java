@@ -13,9 +13,12 @@ import com.learninge.app.data.remote.RemoteProfile;
 import com.learninge.app.data.remote.RemoteSession;
 import com.learninge.app.data.remote.RemoteToken;
 import com.learninge.app.data.remote.TokenStore;
+import com.learninge.app.data.remote.VerificationEmail;
 import com.learninge.app.data.repo.AccountRepository;
 import com.learninge.app.domain.rules.AccountRules;
 import com.learninge.app.domain.rules.RegisterForm;
+import com.learninge.app.domain.rules.ResendCountdown;
+import com.learninge.app.domain.rules.VerificationCodeRules;
 
 import java.time.Clock;
 import java.util.List;
@@ -27,6 +30,11 @@ import java.util.stream.Collectors;
  * Tài khoản qua máy chủ. Mọi phương thức chặn, gọi trên luồng {@code io}.
  */
 public class AuthService {
+    /** Register đã tự gửi mã nhưng không báo thời gian chờ: đếm ngược như lần gửi đầu. */
+    public static final int RESEND_AFTER_REGISTER_SECONDS = 60;
+    /** detail của lỗi VALIDATION khi mã xác thực sai định dạng. */
+    public static final String FIELD_CODE = "CODE";
+
     private final Supplier<AuthRemote> remote;
     private final AccountRepository accounts;
     private final TokenStore tokens;
@@ -45,14 +53,21 @@ public class AuthService {
     }
 
     /**
-     * {@code detail} của lỗi VALIDATION là các trường sai, vd "EMAIL,PASSWORD".
+     * {@code detail} của lỗi VALIDATION là các trường sai, vd "EMAIL,PASSWORD". {@code turnstileToken} là token
+     * Cloudflare Turnstile (rỗng khi không bật); máy chủ từ chối thì trả TURNSTILE_FAILED.
      */
-    public Result<User> register(RegisterForm form) {
+    public Result<User> register(RegisterForm form, String turnstileToken) {
         Set<AccountRules.Field> errors = AccountRules.checkRegister(form);
         if (!errors.isEmpty()) {
             return invalid(errors);
         }
-        return complete(remote.get().register(form));
+        Result<User> user = complete(remote.get().register(form, turnstileToken));
+        if (user.isOk() && session.needsEmailVerification()) {
+            // Máy chủ đã gửi mã khi đăng ký.
+            session.setResendAvailableAt(
+                    ResendCountdown.after(RESEND_AFTER_REGISTER_SECONDS, clock).availableAtMillis());
+        }
+        return user;
     }
 
     public Result<User> login(String email, String password) {
@@ -61,6 +76,89 @@ public class AuthService {
             return invalid(errors);
         }
         return complete(remote.get().login(email, password));
+    }
+
+    /**
+     * SignInWithGoogle: {@code idToken} lấy từ Credential Manager. Máy chủ tạo tài khoản hoặc liên kết vào tài
+     * khoản có cùng email. Nơi gọi hỏi trước nếu mất thay đổi chưa đồng bộ ({@link #pendingLostBySwitchingTo}).
+     */
+    public Result<User> signInWithGoogle(String idToken) {
+        if (idToken == null || idToken.isBlank()) {
+            return Result.error(ErrorCode.GOOGLE_TOKEN_INVALID);
+        }
+        return complete(remote.get().signInWithGoogle(idToken));
+    }
+
+    /**
+     * Tài khoản đang đăng nhập chưa xác thực email (Khách thì không cần).
+     */
+    public boolean needsEmailVerification() {
+        return session.needsEmailVerification();
+    }
+
+    /** Khi nào được gửi lại mã xác thực. */
+    public ResendCountdown resendCountdown() {
+        return new ResendCountdown(session.resendAvailableAt());
+    }
+
+    /** false: tài khoản chỉ có Google, không có mật khẩu. */
+    public boolean hasPassword() {
+        return session.hasPassword();
+    }
+
+    /**
+     * SendVerificationEmail: gửi mã mới. Email đã xác thực (ví dụ ở máy khác) thì ghi nhận luôn. Gửi quá sớm thì
+     * RATE_LIMITED, {@code detail} là số giây chờ, đồng hồ đếm ngược cũng được cập nhật theo.
+     */
+    public Result<VerificationEmail> sendVerificationEmail() {
+        Result<VerificationEmail> result = remote.get().sendVerificationEmail();
+        if (result.isOk()) {
+            if (result.value.alreadyVerified()) {
+                session.setEmailVerified(true);
+                session.setResendAvailableAt(0);
+            } else {
+                session.setResendAvailableAt(
+                        ResendCountdown.after(result.value.resendAfterSeconds(), clock).availableAtMillis());
+            }
+        } else if (result.error == ErrorCode.RATE_LIMITED) {
+            session.setResendAvailableAt(ResendCountdown.after(result.detailAsInt(60), clock).availableAtMillis());
+        }
+        return result;
+    }
+
+    /**
+     * VerifyEmail: kiểm tra định dạng trên máy (6 chữ số) rồi gửi. Lỗi định dạng là VALIDATION với
+     * {@code detail} = {@link #FIELD_CODE}.
+     */
+    public Result<Void> verifyEmail(String rawCode) {
+        String code = VerificationCodeRules.normalize(rawCode);
+        if (!VerificationCodeRules.isValid(code)) {
+            return Result.error(ErrorCode.VALIDATION, FIELD_CODE);
+        }
+        Result<RemoteProfile> result = remote.get().verifyEmail(code);
+        if (!result.isOk()) {
+            return Result.errorOf(result);
+        }
+        saveFlags(session.userId(), result.value);
+        // Server trả user chưa xác thực là trả sai; vẫn coi như xong để không kẹt người dùng ở màn nhập mã.
+        session.setEmailVerified(true);
+        session.setResendAvailableAt(0);
+        return Result.ok(null);
+    }
+
+    /**
+     * GetMe: đọc lại cờ tài khoản (ví dụ email vừa được xác thực ở máy khác). Trả về còn cần xác thực hay không.
+     */
+    public Result<Boolean> refreshAccount() {
+        long userId = session.userId();
+        Result<RemoteProfile> result = remote.get().getMe();
+        if (!result.isOk()) {
+            return Result.errorOf(result);
+        }
+        if (session.isSignedIn() && session.userId() == userId) {
+            saveFlags(userId, result.value);
+        }
+        return Result.ok(session.needsEmailVerification());
     }
 
     /**
@@ -95,6 +193,7 @@ public class AuthService {
             return Result.errorOf(result);
         }
         long userId = session.userId();
+        saveFlags(userId, result.value);
         return write(() -> {
             accounts.updateProfile(userId, result.value.nickname(), result.value.displayName());
             return accounts.findById(userId);
@@ -102,14 +201,28 @@ public class AuthService {
     }
 
     /**
-     * DeleteAccount: xóa tài khoản. Chỉ xóa dữ liệu trên máy khi máy chủ đã xóa xong.
+     * DeleteAccount: xóa tài khoản có mật khẩu. Chỉ xóa dữ liệu trên máy khi máy chủ đã xóa xong.
      */
     public Result<Void> deleteAccount(String password) {
         if (password.isEmpty()) {
             return Result.error(ErrorCode.VALIDATION, AccountRules.Field.PASSWORD.name());
         }
+        return delete(password, null);
+    }
+
+    /**
+     * DeleteAccount cho tài khoản chỉ có Google ({@link #hasPassword()} = false): xác nhận bằng ID token vừa lấy.
+     */
+    public Result<Void> deleteAccountWithGoogle(String googleIdToken) {
+        if (googleIdToken == null || googleIdToken.isBlank()) {
+            return Result.error(ErrorCode.GOOGLE_TOKEN_INVALID);
+        }
+        return delete(null, googleIdToken);
+    }
+
+    private Result<Void> delete(String password, String googleIdToken) {
         long userId = session.userId();
-        Result<Void> result = remote.get().deleteAccount(password);
+        Result<Void> result = remote.get().deleteAccount(password, googleIdToken);
         // Server đã xoá thì lần thử lại (khi xoá CSDL lỗi) vẫn coi là thành công.
         if (!result.isOk() && result.error != ErrorCode.NOT_FOUND) {
             return result;
@@ -254,12 +367,22 @@ public class AuthService {
         if (!result.isOk()) {
             return Result.errorOf(result);
         }
-        Result<User> saved = write(() -> accounts.signIn(result.value, clock.millis()));
+        RemoteSession remoteSession = result.value;
+        Result<User> saved = write(() -> accounts.signIn(remoteSession, clock.millis()));
         if (saved.isOk()) {
-            tokens.save(result.value.token(), result.value.expiresAtMillis());
+            tokens.save(remoteSession.token(), remoteSession.expiresAtMillis());
+            // Cờ trước, phiên sau: màn hình khởi động đọc phiên rồi đọc cờ.
+            session.saveAccountFlags(saved.value.id(), remoteSession.emailVerified(), remoteSession.hasPassword(),
+                    remoteSession.googleLinked());
             session.signIn(saved.value.id());
         }
         return saved;
+    }
+
+    private void saveFlags(long userId, RemoteProfile profile) {
+        if (userId != SessionStore.NO_USER) {
+            session.saveAccountFlags(userId, profile.emailVerified(), profile.hasPassword(), profile.googleLinked());
+        }
     }
 
     private <T> Result<T> write(Supplier<T> task) {

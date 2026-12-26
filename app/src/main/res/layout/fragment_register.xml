@@ -251,6 +251,42 @@
                         android:maxLength="50" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- Cloudflare Turnstile chống bot (ẩn khi bản build chưa có site key và tên miền) -->
+                <LinearLayout
+                    android:id="@+id/ll_turnstile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_turnstile_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_2"
+                        android:accessibilityLiveRegion="polite"
+                        android:text="@string/turnstile_waiting"
+                        android:textAppearance="@style/TextAppearance.LearningE.Caption"
+                        android:textColor="@color/on_surface_variant" />
+
+                    <com.learninge.app.ui.auth.TurnstileView
+                        android:id="@+id/turnstile_register"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="65dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_turnstile_retry"
+                        style="@style/Widget.LearningE.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:text="@string/turnstile_retry"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_refresh" />
+                </LinearLayout>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_register"
                     style="@style/Widget.LearningE.Button.Large"
@@ -259,6 +295,50 @@
                     android:layout_marginTop="@dimen/space_4"
                     android:text="@string/register_submit"
                     app:cornerRadius="16dp" />
+
+                <!-- hoặc: Đăng nhập với Google (ẩn khi chưa cấu hình Web client ID) -->
+                <LinearLayout
+                    android:id="@+id/ll_google_divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/outline"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/space_2"
+                        android:text="@string/google_or"
+                        android:textAppearance="@style/TextAppearance.LearningE.Caption"
+                        android:textColor="@color/on_surface_variant" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/outline"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_google"
+                    style="@style/Widget.LearningE.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height_l"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:text="@string/google_sign_in"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_google"
+                    app:iconGravity="textStart"
+                    app:iconTint="@null" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

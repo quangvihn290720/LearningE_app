@@ -13,11 +13,18 @@ import java.util.Set;
  * @param error       lỗi chung của form, null nếu không có
  * @param fieldErrors các trường sai
  * @param lockedUntil mốc {@code SystemClock.elapsedRealtime()} hết khóa tạm, 0 nếu không bị khóa
+ * @param needsVerification đã đăng nhập nhưng phải nhập mã xác thực email trước khi vào app
  */
-record AuthFormState(boolean isLoading, boolean isDone, ErrorCode error, Set<Field> fieldErrors, long lockedUntil) {
-    static final AuthFormState IDLE = new AuthFormState(false, false, null, Set.of(), 0);
-    static final AuthFormState LOADING = new AuthFormState(true, false, null, Set.of(), 0);
-    static final AuthFormState DONE = new AuthFormState(false, true, null, Set.of(), 0);
+record AuthFormState(boolean isLoading, boolean isDone, ErrorCode error, Set<Field> fieldErrors, long lockedUntil,
+                     boolean needsVerification) {
+    static final AuthFormState IDLE = new AuthFormState(false, false, null, Set.of(), 0, false);
+    static final AuthFormState LOADING = new AuthFormState(true, false, null, Set.of(), 0, false);
+    static final AuthFormState DONE = new AuthFormState(false, true, null, Set.of(), 0, false);
+    static final AuthFormState DONE_UNVERIFIED = new AuthFormState(false, true, null, Set.of(), 0, true);
+
+    static AuthFormState done(boolean needsVerification) {
+        return needsVerification ? DONE_UNVERIFIED : DONE;
+    }
 
     static AuthFormState failed(Result<?> result, long elapsedNow) {
         Set<Field> fields = EnumSet.noneOf(Field.class);
@@ -41,7 +48,7 @@ record AuthFormState(boolean isLoading, boolean isDone, ErrorCode error, Set<Fie
             default:
                 break;
         }
-        return new AuthFormState(false, false, general, fields, lockedUntil);
+        return new AuthFormState(false, false, general, fields, lockedUntil, false);
     }
 
     // "EMAIL,PASSWORD" từ app hoặc "email=INVALID_FORMAT,password=…" từ máy chủ.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET chỉ cho gRPC tới máy chủ LearningE. allowBackup=false.
+<!-- INTERNET cho gRPC tới máy chủ LearningE và widget Cloudflare Turnstile ở màn Đăng ký. allowBackup=false.
      Quyền thông báo/khởi động lại máy được thêm cho tính năng nhắc học. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 

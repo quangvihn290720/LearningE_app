@@ -33,13 +33,13 @@ final class GrpcErrorMapper {
     private static ErrorCode map(StatusRuntimeException failure, String reason) {
         switch (failure.getStatus().getCode()) {
             case INVALID_ARGUMENT:
-                return ErrorCode.VALIDATION;
+                return oneOf(reason, ErrorCode.VALIDATION, ErrorCode.INVALID_VERIFICATION_CODE);
             case UNAUTHENTICATED:
                 return oneOf(reason, ErrorCode.UNAUTHENTICATED, ErrorCode.INVALID_CREDENTIALS,
                         ErrorCode.INVALID_SECURITY_ANSWER);
             case PERMISSION_DENIED:
                 return oneOf(reason, ErrorCode.SERVER_UNAVAILABLE, ErrorCode.INVALID_CREDENTIALS,
-                        ErrorCode.ACCOUNT_DELETED);
+                        ErrorCode.ACCOUNT_DELETED, ErrorCode.GOOGLE_TOKEN_INVALID, ErrorCode.TURNSTILE_FAILED);
             case ALREADY_EXISTS:
                 return oneOf(reason, ErrorCode.DUPLICATE, ErrorCode.EMAIL_TAKEN, ErrorCode.NICKNAME_TAKEN);
             case RESOURCE_EXHAUSTED:
@@ -48,7 +48,9 @@ final class GrpcErrorMapper {
             case NOT_FOUND:
                 return ErrorCode.NOT_FOUND;
             case FAILED_PRECONDITION:
-                return oneOf(reason, ErrorCode.SERVER_UNAVAILABLE, ErrorCode.UPGRADE_REQUIRED);
+                return oneOf(reason, ErrorCode.SERVER_UNAVAILABLE, ErrorCode.UPGRADE_REQUIRED,
+                        ErrorCode.EMAIL_NOT_VERIFIED, ErrorCode.VERIFICATION_CODE_EXPIRED,
+                        ErrorCode.GOOGLE_SIGN_IN_DISABLED);
             case DEADLINE_EXCEEDED:
                 return ErrorCode.NETWORK_TIMEOUT;
             case UNAVAILABLE:

@@ -53,6 +53,7 @@ public class LoginFragment extends AuthFormFragment {
             }
             return false;
         });
+        setUpGoogleButton(binding.btnGoogle, binding.llGoogleDivider, viewModel);
         binding.btnToRegister.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(LoginFragmentDirections.actionLoginToRegister()));
         binding.btnForgotPassword.setOnClickListener(v -> NavHostFragment.findNavController(this)
@@ -86,8 +87,7 @@ public class LoginFragment extends AuthFormFragment {
                 .setTitle(R.string.login_switch_title)
                 .setMessage(getResources().getQuantityString(R.plurals.login_switch_message, lost, lost))
                 .setNegativeButton(R.string.login_switch_stay, (dialog, which) -> viewModel.cancelSwitch())
-                .setPositiveButton(R.string.login_switch_continue, (dialog, which) ->
-                        viewModel.loginAnyway(text(binding.tilEmail), text(binding.tilPassword)))
+                .setPositiveButton(R.string.login_switch_continue, (dialog, which) -> viewModel.continueSwitch())
                 .setCancelable(false)
                 .show();
     }
@@ -99,6 +99,7 @@ public class LoginFragment extends AuthFormFragment {
         showFieldError(binding.tilPassword, state.fieldErrors().contains(Field.PASSWORD),
                 R.string.login_error_password_empty);
         setFieldsEnabled(!state.isLoading(), binding.tilEmail, binding.tilPassword);
+        binding.btnGoogle.setEnabled(!state.isLoading());
         if (state.error() == ErrorCode.INVALID_CREDENTIALS) {
             // Không nói rõ sai email hay mật khẩu.
             binding.tilPassword.requestFocus();

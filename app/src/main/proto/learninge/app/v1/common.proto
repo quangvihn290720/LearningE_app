@@ -11,6 +11,9 @@ message User {
   string nickname = 3;
   string display_name = 4;
   int64 created_at_ms = 5;
+  bool email_verified = 6;    // false thì Sync và Leaderboard trả FAILED_PRECONDITION / EMAIL_NOT_VERIFIED
+  bool has_password = 7;      // false: tài khoản tạo bằng Google, xóa tài khoản cần google_id_token
+  bool google_linked = 8;
 }
 
 message Stats {

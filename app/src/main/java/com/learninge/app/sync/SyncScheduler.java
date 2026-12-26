@@ -53,7 +53,7 @@ public class SyncScheduler {
         if (lastForegroundAt == 0 || now - lastForegroundAt >= FOREGROUND_INTERVAL_MILLIS) {
             lastForegroundAt = now;
             requestIfOnline();
-            if (session.isSignedIn() && network.isOnline()) {
+            if (canSync() && network.isOnline()) {
                 executors.io().execute(contentUpdate);
             }
         }
@@ -75,15 +75,20 @@ public class SyncScheduler {
 
     private void onNetworkAvailable() {
         executors.io().execute(() -> {
-            if (session.isSignedIn() && repository.countPending(session.userId()) > 0) {
+            if (canSync() && repository.countPending(session.userId()) > 0) {
                 manager.requestSync();
             }
         });
     }
 
     private void requestIfOnline() {
-        if (session.isSignedIn() && network.isOnline()) {
+        if (canSync() && network.isOnline()) {
             manager.requestSync();
         }
+    }
+
+    // Email chưa xác thực thì server từ chối Sync, gọi chỉ tốn mạng.
+    private boolean canSync() {
+        return session.isSignedIn() && !session.needsEmailVerification();
     }
 }

@@ -259,6 +259,13 @@ public class MeViewModel extends BaseViewModel {
                 deleteResult.postValue(services.authService().deleteAccount(password)));
     }
 
+    /** Tài khoản chỉ có Google: xác nhận xóa bằng ID token vừa lấy. */
+    void deleteAccountWithGoogle(String googleIdToken) {
+        awaitingDelete = true;
+        services.executors().io().execute(() ->
+                deleteResult.postValue(services.authService().deleteAccountWithGoogle(googleIdToken)));
+    }
+
     private static String timeText(int hour, int minute) {
         return String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
     }

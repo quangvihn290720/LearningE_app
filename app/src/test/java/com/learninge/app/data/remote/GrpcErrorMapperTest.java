@@ -61,6 +61,41 @@ public class GrpcErrorMapperTest {
         assertEquals(ErrorCode.NOT_FOUND, map(Status.NOT_FOUND, "error-code", "NOT_FOUND"));
     }
 
+    @Test
+    public void emailVerificationCodes() {
+        assertEquals(ErrorCode.EMAIL_NOT_VERIFIED,
+                map(Status.FAILED_PRECONDITION, "error-code", "EMAIL_NOT_VERIFIED"));
+        assertEquals(ErrorCode.VERIFICATION_CODE_EXPIRED,
+                map(Status.FAILED_PRECONDITION, "error-code", "VERIFICATION_CODE_EXPIRED"));
+        assertEquals(ErrorCode.INVALID_VERIFICATION_CODE,
+                map(Status.INVALID_ARGUMENT, "error-code", "INVALID_VERIFICATION_CODE"));
+        // Mã lạ ở INVALID_ARGUMENT vẫn là lỗi dữ liệu như trước.
+        assertEquals(ErrorCode.VALIDATION, map(Status.INVALID_ARGUMENT, "error-code", "SOMETHING_ELSE"));
+        // Gửi lại quá sớm hoặc sai mã quá nhiều lần: RATE_LIMITED kèm số giây chờ.
+        Result<Void> limited = GrpcErrorMapper.toResult(failure(Status.RESOURCE_EXHAUSTED, "error-code",
+                "RATE_LIMITED", "retry-after-seconds", "45"));
+        assertEquals(ErrorCode.RATE_LIMITED, limited.error);
+        assertEquals(45, limited.detailAsInt(0));
+    }
+
+    @Test
+    public void googleSignInCodes() {
+        assertEquals(ErrorCode.GOOGLE_TOKEN_INVALID,
+                map(Status.PERMISSION_DENIED, "error-code", "GOOGLE_TOKEN_INVALID"));
+        assertEquals(ErrorCode.GOOGLE_SIGN_IN_DISABLED,
+                map(Status.FAILED_PRECONDITION, "error-code", "GOOGLE_SIGN_IN_DISABLED"));
+        // Mã chỉ được nhận đúng với mã gRPC của nó.
+        assertEquals(ErrorCode.SERVER_UNAVAILABLE,
+                map(Status.FAILED_PRECONDITION, "error-code", "GOOGLE_TOKEN_INVALID"));
+    }
+
+    @Test
+    public void turnstileFailed() {
+        assertEquals(ErrorCode.TURNSTILE_FAILED, map(Status.PERMISSION_DENIED, "error-code", "TURNSTILE_FAILED"));
+        // Mã chỉ được nhận đúng với mã gRPC của nó.
+        assertEquals(ErrorCode.VALIDATION, map(Status.INVALID_ARGUMENT, "error-code", "TURNSTILE_FAILED"));
+    }
+
     private static ErrorCode map(Status status, String... trailers) {
         return GrpcErrorMapper.toResult(failure(status, trailers)).error;
     }

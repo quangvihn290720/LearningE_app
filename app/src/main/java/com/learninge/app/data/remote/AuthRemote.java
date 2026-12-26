@@ -10,8 +10,11 @@ import com.learninge.proto.app.v1.AuthSession;
 import com.learninge.proto.app.v1.ChangePasswordRequest;
 import com.learninge.proto.app.v1.ChangePasswordResponse;
 import com.learninge.proto.app.v1.DeleteAccountRequest;
+import com.learninge.proto.app.v1.GetMeRequest;
+import com.learninge.proto.app.v1.GetMeResponse;
 import com.learninge.proto.app.v1.GetResetQuestionRequest;
 import com.learninge.proto.app.v1.GetResetQuestionResponse;
+import com.learninge.proto.app.v1.GoogleSignInRequest;
 import com.learninge.proto.app.v1.ListSessionsRequest;
 import com.learninge.proto.app.v1.ListSessionsResponse;
 import com.learninge.proto.app.v1.LoginRequest;
@@ -20,9 +23,13 @@ import com.learninge.proto.app.v1.RegisterRequest;
 import com.learninge.proto.app.v1.ResetPasswordRequest;
 import com.learninge.proto.app.v1.RevokeOtherSessionsRequest;
 import com.learninge.proto.app.v1.RevokeSessionRequest;
+import com.learninge.proto.app.v1.SendVerificationEmailRequest;
+import com.learninge.proto.app.v1.SendVerificationEmailResponse;
 import com.learninge.proto.app.v1.UpdateMeRequest;
 import com.learninge.proto.app.v1.UpdateMeResponse;
 import com.learninge.proto.app.v1.User;
+import com.learninge.proto.app.v1.VerifyEmailRequest;
+import com.learninge.proto.app.v1.VerifyEmailResponse;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -40,9 +47,9 @@ public class AuthRemote {
     }
 
     /**
-     * RPC Register.
+     * RPC Register. {@code turnstileToken} là token Cloudflare Turnstile, rỗng khi bản build không bật Turnstile.
      */
-    public Result<RemoteSession> register(RegisterForm form) {
+    public Result<RemoteSession> register(RegisterForm form, String turnstileToken) {
         RegisterRequest request = RegisterRequest.newBuilder()
                 .setEmail(AccountRules.normalizeEmail(form.email()))
                 .setNickname(form.nickname())
@@ -51,6 +58,7 @@ public class AuthRemote {
                 .setSecurityQuestionId(form.questionId())
                 .setSecurityAnswer(form.answer().strip())
                 .setDeviceName(deviceName)
+                .setTurnstileToken(turnstileToken == null ? "" : turnstileToken)
                 .build();
         return toSession(client.call(Rpc.REGISTER, AuthServiceGrpc::newBlockingStub, stub -> stub.register(request)));
     }
@@ -92,18 +100,22 @@ public class AuthRemote {
         if (!result.isOk()) {
             return Result.errorOf(result);
         }
-        User user = result.value.getUser();
-        if (user.getEmail().isEmpty()) {
-            return Result.error(ErrorCode.BAD_RESPONSE);
-        }
-        return Result.ok(new RemoteProfile(user.getEmail(), user.getNickname(), user.getDisplayName()));
+        return toProfile(result.value.getUser());
     }
 
     /**
-     * DeleteAccount: xóa tài khoản vĩnh viễn.
+     * DeleteAccount: xóa tài khoản vĩnh viễn. Tài khoản có mật khẩu gửi {@code password}; tài khoản chỉ có
+     * Google gửi {@code googleIdToken} vừa lấy. Trường không dùng để null.
      */
-    public Result<Void> deleteAccount(String password) {
-        DeleteAccountRequest request = DeleteAccountRequest.newBuilder().setPassword(password).build();
+    public Result<Void> deleteAccount(String password, String googleIdToken) {
+        DeleteAccountRequest.Builder builder = DeleteAccountRequest.newBuilder();
+        if (password != null) {
+            builder.setPassword(password);
+        }
+        if (googleIdToken != null) {
+            builder.setGoogleIdToken(googleIdToken);
+        }
+        DeleteAccountRequest request = builder.build();
         Result<?> result = client.call(Rpc.DELETE_ACCOUNT, AuthServiceGrpc::newBlockingStub,
                 stub -> stub.deleteAccount(request));
         return result.isOk() ? Result.ok(null) : Result.errorOf(result);
@@ -180,16 +192,83 @@ public class AuthRemote {
                 stub -> stub.resetPassword(request)));
     }
 
+    /**
+     * SignInWithGoogle: đăng nhập hoặc tạo tài khoản bằng ID token của Google (Credential Manager).
+     */
+    public Result<RemoteSession> signInWithGoogle(String idToken) {
+        GoogleSignInRequest request = GoogleSignInRequest.newBuilder()
+                .setIdToken(idToken)
+                .setDeviceName(deviceName)
+                .build();
+        return toSession(client.call(Rpc.SIGN_IN_WITH_GOOGLE, AuthServiceGrpc::newBlockingStub,
+                stub -> stub.signInWithGoogle(request)));
+    }
+
+    /**
+     * SendVerificationEmail: gửi mã 6 chữ số tới email của tài khoản.
+     */
+    public Result<VerificationEmail> sendVerificationEmail() {
+        Result<SendVerificationEmailResponse> result = client.call(Rpc.SEND_VERIFICATION_EMAIL,
+                AuthServiceGrpc::newBlockingStub,
+                stub -> stub.sendVerificationEmail(SendVerificationEmailRequest.getDefaultInstance()));
+        if (!result.isOk()) {
+            return Result.errorOf(result);
+        }
+        SendVerificationEmailResponse response = result.value;
+        return Result.ok(new VerificationEmail(response.getResendAfterSeconds(), response.getCodeTtlSeconds(),
+                response.getAlreadyVerified()));
+    }
+
+    /**
+     * VerifyEmail: gửi mã người dùng nhập, trả hồ sơ mới (email_verified = true).
+     */
+    public Result<RemoteProfile> verifyEmail(String code) {
+        VerifyEmailRequest request = VerifyEmailRequest.newBuilder().setCode(code).build();
+        Result<VerifyEmailResponse> result = client.call(Rpc.VERIFY_EMAIL, AuthServiceGrpc::newBlockingStub,
+                stub -> stub.verifyEmail(request));
+        if (!result.isOk()) {
+            return Result.errorOf(result);
+        }
+        return toProfile(result.value.getUser());
+    }
+
+    /**
+     * GetMe: hồ sơ hiện tại, dùng để biết email đã được xác thực ở máy khác chưa.
+     */
+    public Result<RemoteProfile> getMe() {
+        Result<GetMeResponse> result = client.call(Rpc.GET_ME, AuthServiceGrpc::newBlockingStub,
+                stub -> stub.getMe(GetMeRequest.getDefaultInstance()));
+        if (!result.isOk()) {
+            return Result.errorOf(result);
+        }
+        return toProfile(result.value.getUser());
+    }
+
+    private static Result<RemoteProfile> toProfile(User user) {
+        if (user.getEmail().isEmpty()) {
+            return Result.error(ErrorCode.BAD_RESPONSE);
+        }
+        return Result.ok(new RemoteProfile(user.getEmail(), user.getNickname(), user.getDisplayName(),
+                user.getEmailVerified(), hasPassword(user), user.getGoogleLinked()));
+    }
+
+    // Tài khoản không có mật khẩu thì chắc chắn đã liên kết Google; server cũ không gửi hai trường này
+    // (đều false) thì coi như có mật khẩu để không ẩn Đổi mật khẩu nhầm.
+    private static boolean hasPassword(User user) {
+        return user.getHasPassword() || !user.getGoogleLinked();
+    }
+
     private static Result<RemoteSession> toSession(Result<AuthSession> result) {
         if (!result.isOk()) {
             return Result.errorOf(result);
         }
         AuthSession session = result.value;
-        if (session.getToken().isEmpty() || session.getUser().getId().isEmpty()) {
+        User user = session.getUser();
+        if (session.getToken().isEmpty() || user.getId().isEmpty()) {
             return Result.error(ErrorCode.BAD_RESPONSE);
         }
-        return Result.ok(new RemoteSession(session.getToken(), session.getExpiresAtMs(), session.getUser().getId(),
-                session.getUser().getEmail(), session.getUser().getNickname(), session.getUser().getDisplayName(),
-                session.getUser().getCreatedAtMs()));
+        return Result.ok(new RemoteSession(session.getToken(), session.getExpiresAtMs(), user.getId(),
+                user.getEmail(), user.getNickname(), user.getDisplayName(), user.getCreatedAtMs(),
+                user.getEmailVerified(), hasPassword(user), user.getGoogleLinked()));
     }
 }

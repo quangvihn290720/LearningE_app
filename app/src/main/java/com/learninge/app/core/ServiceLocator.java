@@ -158,6 +158,13 @@ public final class ServiceLocator {
                 authService().endSession(reason);
                 sessionEvents.publish(reason);
             });
+            grpcClient.setUnverifiedListener(() -> {
+                // Không đăng xuất: chỉ ghi nhận rồi đưa người dùng tới màn nhập mã.
+                if (sessionStore.isSignedIn() && sessionStore.isEmailVerified()) {
+                    sessionStore.setEmailVerified(false);
+                }
+                sessionEvents.publishUnverified();
+            });
         }
         return grpcClient;
     }

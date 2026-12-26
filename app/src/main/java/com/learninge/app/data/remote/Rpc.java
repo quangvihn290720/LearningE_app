@@ -16,6 +16,11 @@ public enum Rpc {
     LIST_SESSIONS(10, true, false),
     REVOKE_SESSION(10, false, false),
     REVOKE_OTHER_SESSIONS(10, false, false),
+    // Như Login: không thử lại để không đếm sai lần đăng nhập.
+    SIGN_IN_WITH_GOOGLE(10, false, true),
+    // Gửi mã tốn một email, nhập mã tốn một lượt thử: không tự thử lại.
+    SEND_VERIFICATION_EMAIL(10, false, false),
+    VERIFY_EMAIL(10, false, false),
     PUSH(20, true, false),
     PULL(15, true, false),
     GET_WEEKLY(5, true, false),

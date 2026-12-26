@@ -37,6 +37,7 @@ import com.learninge.app.reminder.ReminderScheduler;
 import com.learninge.app.ui.auth.AuthActivity;
 import com.learninge.app.ui.common.BaseFragment;
 import com.learninge.app.ui.common.ErrorMessages;
+import com.learninge.app.ui.common.GoogleSignIn;
 
 import java.util.Locale;
 
@@ -68,6 +69,7 @@ public class MeFragment extends BaseFragment {
 
     private AlertDialog deleteDialog;
     private TextInputLayout tilPassword;
+    private final GoogleSignIn google = new GoogleSignIn();
 
     private AlertDialog logoutDialog;
 
@@ -91,7 +93,9 @@ public class MeFragment extends BaseFragment {
         binding.cardMeGuest.setVisibility(signedIn ? View.GONE : View.VISIBLE);
         binding.cardMeProfile.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         binding.cardMeSettings.setVisibility(signedIn ? View.VISIBLE : View.GONE);
-        binding.rowChangePassword.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        // Tài khoản chỉ có Google không có mật khẩu để đổi (máy chủ từ chối).
+        boolean hasPassword = services().sessionStore().hasPassword();
+        binding.rowChangePassword.setVisibility(signedIn && hasPassword ? View.VISIBLE : View.GONE);
         binding.rowSessions.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         binding.rowLogout.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         binding.rowDeleteAccount.setVisibility(signedIn ? View.VISIBLE : View.GONE);
@@ -226,6 +230,14 @@ public class MeFragment extends BaseFragment {
             if (deleteDialog != null) {
                 deleteDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
             }
+            boolean isGoogleOnly = !services().sessionStore().hasPassword();
+            if (result.error == ErrorCode.GOOGLE_TOKEN_INVALID
+                    || (isGoogleOnly && result.error == ErrorCode.INVALID_CREDENTIALS)) {
+                // Xác nhận bằng Google không được chấp nhận: chọn lại tài khoản Google.
+                Snackbar.make(binding.getRoot(), R.string.error_google_token_invalid,
+                        Snackbar.LENGTH_LONG).show();
+                return;
+            }
             if (result.error == ErrorCode.INVALID_CREDENTIALS) {
                 if (tilPassword != null) {
                     tilPassword.setError(getString(R.string.me_delete_wrong_password));
@@ -246,6 +258,7 @@ public class MeFragment extends BaseFragment {
 
     @Override
     public void onDestroyView() {
+        google.cancel();
         if (profileDialog != null) {
             profileDialog.dismiss();
         }
@@ -564,6 +577,10 @@ public class MeFragment extends BaseFragment {
     }
 
     private void showDeleteDialog() {
+        if (!services().sessionStore().hasPassword()) {
+            showGoogleDeleteDialog();
+            return;
+        }
         Context context = requireContext();
         LinearLayout container = dialogContainer(context);
         tilPassword = textField(context, R.string.me_delete_password, "", true);
@@ -597,6 +614,58 @@ public class MeFragment extends BaseFragment {
         }
         deleteDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         viewModel.deleteAccount(password);
+    }
+
+    /**
+     * Tài khoản tạo bằng Google không có mật khẩu: chọn lại tài khoản Google để lấy ID token mới làm xác nhận.
+     */
+    private void showGoogleDeleteDialog() {
+        tilPassword = null;
+        deleteDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.me_delete_title)
+                .setMessage(R.string.me_delete_google_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.me_delete_google_confirm, null)
+                .create();
+        deleteDialog.setOnShowListener(ignored -> deleteDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> submitGoogleDelete()));
+        deleteDialog.setOnDismissListener(ignored -> {
+            deleteDialog = null;
+            google.cancel();
+        });
+        deleteDialog.show();
+    }
+
+    private void submitGoogleDelete() {
+        if (deleteDialog == null) {
+            return;
+        }
+        deleteDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+        google.request(requireActivity(), new GoogleSignIn.Callback() {
+            @Override
+            public void onSuccess(@NonNull String idToken, @NonNull String email) {
+                viewModel.deleteAccountWithGoogle(idToken);
+            }
+
+            @Override
+            public void onCancelled() {
+                enableDeleteButton();
+            }
+
+            @Override
+            public void onError(int message) {
+                enableDeleteButton();
+                if (binding != null) {
+                    Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private void enableDeleteButton() {
+        if (deleteDialog != null && deleteDialog.isShowing()) {
+            deleteDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+        }
     }
 
     private void closeDeleteDialog() {
