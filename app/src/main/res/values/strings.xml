@@ -184,6 +184,19 @@
     <string name="word_example">Ví dụ</string>
     <string name="word_speak">Phát âm</string>
     <string name="word_speak_example">Phát âm câu ví dụ</string>
+    <string name="word_speak_slow">Nghe chậm</string>
+    <string name="word_lapses">%1$s · đã quên %2$d lần</string>
+
+    <!-- Luyện phát âm -->
+    <string name="pronounce_practice">Luyện phát âm</string>
+    <string name="pronounce_prompt">Đọc to: %1$s</string>
+    <string name="pronounce_result">Điểm phát âm %1$d%%. Máy nghe được “%2$s”.</string>
+    <string name="pronounce_nothing_heard">Máy chưa nghe rõ. Thử nói to và chậm hơn nhé.</string>
+    <string name="pronounce_excellent">Tuyệt vời!</string>
+    <string name="pronounce_good">Khá tốt</string>
+    <string name="pronounce_try_again">Thử lại nhé</string>
+    <string name="pronounce_again">Đọc lại</string>
+    <string name="pronounce_unavailable">Máy chưa có trình nhận dạng giọng nói (cần ứng dụng Google)</string>
     <string name="word_box_new">Chưa học từ này</string>
     <string name="word_box_due">Hộp %1$d/5 · cần ôn hôm nay</string>
     <string name="word_box_in_days">Hộp %1$d/5 · ôn lại sau %2$d ngày</string>

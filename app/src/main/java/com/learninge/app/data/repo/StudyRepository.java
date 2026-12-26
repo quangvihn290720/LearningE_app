@@ -33,7 +33,7 @@ public final class StudyRepository {
         try {
             Integer current = cards.findBox(userId, wordId);
             int box = LeitnerScheduler.nextBox(current, remembered);
-            cards.save(userId, wordId, box, LeitnerScheduler.nextReviewDate(box, today), today, now);
+            cards.save(userId, wordId, box, LeitnerScheduler.nextReviewDate(box, today), today, now, !remembered);
             db.setTransactionSuccessful();
             return box;
         } finally {

@@ -128,6 +128,7 @@ public final class DbContract {
         public static final String FIRST_LEARNED_DATE = "first_learned_date";
         public static final String LAST_REVIEWED_AT = "last_reviewed_at";
         public static final String REVIEW_COUNT = "review_count";
+        public static final String LAPSE_COUNT = "lapse_count";
 
         private CardProgress() {
         }

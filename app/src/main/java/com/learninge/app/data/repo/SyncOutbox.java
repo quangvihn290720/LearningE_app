@@ -28,7 +28,7 @@ public final class SyncOutbox {
                     + "w.created_at FROM words w JOIN decks d ON d.id = w.deck_id "
                     + "WHERE d.owner_user_id = ? AND w.dirty = 1",
             SyncType.CARD_PROGRESS, "SELECT w.uuid AS k, p.updated_at AS u, 0 AS d, p.box, p.next_review_date, "
-                    + "p.first_learned_date, p.last_reviewed_at, p.review_count FROM card_progress p "
+                    + "p.first_learned_date, p.last_reviewed_at, p.review_count, p.lapse_count FROM card_progress p "
                     + "JOIN words w ON w.id = p.word_id WHERE p.user_id = ? AND p.dirty = 1",
             SyncType.FAVORITE, "SELECT w.uuid AS k, f.updated_at AS u, f.deleted AS d, f.created_at FROM favorites f "
                     + "JOIN words w ON w.id = f.word_id WHERE f.user_id = ? AND f.dirty = 1",

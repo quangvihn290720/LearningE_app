@@ -43,7 +43,7 @@ public final class ExamRepository {
                     correct++;
                 } else if (question.wordId() != null) {
                     cards.save(userId, question.wordId(), LeitnerScheduler.MIN_BOX,
-                            LeitnerScheduler.nextReviewDate(LeitnerScheduler.MIN_BOX, today), today, now);
+                            LeitnerScheduler.nextReviewDate(LeitnerScheduler.MIN_BOX, today), today, now, true);
                 }
             }
             exams.submit(attempt.id(), ExamRules.score(correct, questions.size()), correct, questions.size(),

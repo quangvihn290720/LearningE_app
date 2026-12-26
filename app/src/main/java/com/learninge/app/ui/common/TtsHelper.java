@@ -21,6 +21,12 @@ public final class TtsHelper implements DefaultLifecycleObserver {
         void onUnavailable();
     }
 
+    /**
+     * Tốc độ đọc bình thường và đọc chậm cho người mới nghe.
+     */
+    public static final float NORMAL_RATE = 1.0f;
+    public static final float SLOW_RATE = 0.6f;
+
     private final Context context;
     private TextToSpeech engine;
     private boolean isReady;
@@ -32,7 +38,11 @@ public final class TtsHelper implements DefaultLifecycleObserver {
     }
 
     public void speak(String text, String localeTag, OnUnavailable onUnavailable) {
-        Runnable action = () -> speakNow(text, Locale.forLanguageTag(localeTag), onUnavailable);
+        speak(text, localeTag, NORMAL_RATE, onUnavailable);
+    }
+
+    public void speak(String text, String localeTag, float rate, OnUnavailable onUnavailable) {
+        Runnable action = () -> speakNow(text, Locale.forLanguageTag(localeTag), rate, onUnavailable);
         if (isReady) {
             action.run();
             return;
@@ -61,11 +71,13 @@ public final class TtsHelper implements DefaultLifecycleObserver {
         isReady = false;
     }
 
-    private void speakNow(String text, Locale locale, OnUnavailable onUnavailable) {
+    private void speakNow(String text, Locale locale, float rate, OnUnavailable onUnavailable) {
         int support = engine == null ? TextToSpeech.LANG_NOT_SUPPORTED : engine.setLanguage(locale);
         if (support == TextToSpeech.LANG_MISSING_DATA || support == TextToSpeech.LANG_NOT_SUPPORTED) {
             onUnavailable.onUnavailable();
         } else {
+            // Tốc độ là của cả engine, nên đặt lại mỗi lần đọc.
+            engine.setSpeechRate(rate);
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, text);
         }
     }

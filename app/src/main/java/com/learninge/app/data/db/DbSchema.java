@@ -11,6 +11,13 @@ final class DbSchema {
     private static final String DELETED = "deleted" + String.format(BOOL, "deleted");
 
     // 1 = kho máy chủ chưa từng được khôi phục.
+    /**
+     * Đếm số lần quên của thẻ, để phiên ôn đưa từ hay quên lên trước ({@code ReviewPriority}).
+     */
+    static final String[] V4 = {
+            "ALTER TABLE card_progress ADD COLUMN lapse_count INTEGER NOT NULL DEFAULT 0 CHECK (lapse_count >= 0)"
+    };
+
     static final String[] V3 = {
             "ALTER TABLE sync_state ADD COLUMN data_epoch INTEGER NOT NULL DEFAULT 1"
     };

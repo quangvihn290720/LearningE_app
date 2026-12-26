@@ -44,7 +44,8 @@ final class SyncMapper {
                     .setNextReviewDate(record.text("next_review_date"))
                     .setFirstLearnedDate(record.text("first_learned_date"))
                     .setLastReviewedAtMs(record.number("last_reviewed_at"))
-                    .setReviewCount((int) record.number("review_count")));
+                    .setReviewCount((int) record.number("review_count"))
+                    .setLapseCount((int) record.number("lapse_count")));
             case FAVORITE -> change.setFavorite(FavoriteData.newBuilder().setCreatedAtMs(record.number("created_at")));
             case STUDY_LOG -> change.setStudyLog(studyLog(record));
             case QUIZ_ATTEMPT -> change.setQuizAttempt(quiz(record));
@@ -218,6 +219,7 @@ final class SyncMapper {
         fields.put("first_learned_date", data.getFirstLearnedDate());
         fields.put("last_reviewed_at", data.getLastReviewedAtMs());
         fields.put("review_count", data.getReviewCount());
+        fields.put("lapse_count", data.getLapseCount());
     }
 
     private static void readStudyLog(StudyLogData data, Map<String, Object> fields) {

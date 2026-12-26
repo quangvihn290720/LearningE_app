@@ -156,6 +156,7 @@ public final class SyncInbox {
         values.put("first_learned_date", record.text("first_learned_date"));
         values.put("last_reviewed_at", record.number("last_reviewed_at"));
         values.put("review_count", record.number("review_count"));
+        values.put("lapse_count", record.number("lapse_count"));
         putSync(values, record);
         if (db().update("card_progress", values, "user_id = ? AND word_id = ?", key) == 0) {
             values.put("user_id", userId);

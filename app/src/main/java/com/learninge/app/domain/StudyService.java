@@ -23,12 +23,15 @@ import com.learninge.app.data.model.WordItem;
 import com.learninge.app.data.model.XpGain;
 import com.learninge.app.data.repo.StudyRepository;
 import com.learninge.app.domain.rules.LeitnerScheduler;
+import com.learninge.app.domain.rules.ReviewPriority;
 import com.learninge.app.domain.rules.StreakCalculator.Streak;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -36,6 +39,8 @@ import java.util.UUID;
  */
 public class StudyService {
     public static final int MAX_REVIEW_CARDS = 50;
+    // Lấy rộng hơn 50 để ReviewPriority còn chọn được thẻ hay quên nằm sau trong lịch.
+    static final int REVIEW_CANDIDATES = 500;
     public static final long NO_DECK = -1;
 
     private final WordDao words;
@@ -153,12 +158,14 @@ public class StudyService {
     }
 
     /**
-     * Thẻ đến hạn, sớm nhất trước, tối đa 50. Gọi trên {@code dbRead}.
+     * Thẻ đến hạn, chọn theo {@link ReviewPriority} (hay quên, quá hạn lâu, hộp thấp trước), tối đa 50.
+     * Gọi trên {@code dbRead}.
      */
     public Result<List<WordDetail>> reviewSession() {
         try {
             long userId = currentUserId();
-            return cardsOf(words.listDue(userId, LocalDate.now(clock).toString(), MAX_REVIEW_CARDS));
+            LocalDate today = LocalDate.now(clock);
+            return cardsOf(prioritize(words.listDue(userId, today.toString(), REVIEW_CANDIDATES), today));
         } catch (SQLException failed) {
             return Result.error(ErrorCode.DB, failed.getMessage());
         }
@@ -173,13 +180,14 @@ public class StudyService {
             long userId = currentUserId();
             String today = LocalDate.now(clock).toString();
             boolean isFavorites = deckId == DeckService.FAVORITES;
-            List<WordItem> due = isFavorites ? words.listDueFavorites(userId, today, MAX_REVIEW_CARDS)
-                    : words.listDueInDeck(userId, deckId, today, MAX_REVIEW_CARDS);
+            LocalDate day = LocalDate.parse(today);
+            List<WordItem> due = isFavorites ? words.listDueFavorites(userId, today, REVIEW_CANDIDATES)
+                    : words.listDueInDeck(userId, deckId, today, REVIEW_CANDIDATES);
             if (!due.isEmpty()) {
-                return cardsOf(due);
+                return cardsOf(prioritize(due, day));
             }
-            return cardsOf(isFavorites ? words.listLearnedFavorites(userId, MAX_REVIEW_CARDS)
-                    : words.listLearnedInDeck(userId, deckId, MAX_REVIEW_CARDS));
+            return cardsOf(prioritize(isFavorites ? words.listLearnedFavorites(userId, REVIEW_CANDIDATES)
+                    : words.listLearnedInDeck(userId, deckId, REVIEW_CANDIDATES), day));
         } catch (SQLException failed) {
             return Result.error(ErrorCode.DB, failed.getMessage());
         }
@@ -337,6 +345,24 @@ public class StudyService {
         } catch (SQLException failed) {
             return Result.error(ErrorCode.DB, failed.getMessage());
         }
+    }
+
+    /**
+     * Sắp thẻ theo {@link ReviewPriority} và giữ tối đa {@link #MAX_REVIEW_CARDS} thẻ.
+     */
+    static List<WordItem> prioritize(List<WordItem> items, LocalDate today) {
+        List<ReviewPriority.Candidate> candidates = new ArrayList<>();
+        Map<Long, WordItem> byId = new HashMap<>();
+        for (WordItem item : items) {
+            LocalDate next = item.nextReviewDate() == null ? null : LocalDate.parse(item.nextReviewDate());
+            candidates.add(new ReviewPriority.Candidate(item.word().id(), item.box(), next, item.lapseCount()));
+            byId.put(item.word().id(), item);
+        }
+        List<WordItem> ordered = new ArrayList<>();
+        for (long id : ReviewPriority.order(candidates, today, MAX_REVIEW_CARDS)) {
+            ordered.add(byId.get(id));
+        }
+        return ordered;
     }
 
     private Result<List<WordDetail>> cardsOf(List<WordItem> items) {
