@@ -50,14 +50,16 @@ public final class CardProgressDao {
     }
 
     /**
-     * Không UPSERT: UPDATE, 0 dòng thì INSERT; nơi gọi mở giao dịch.
+     * Không UPSERT: UPDATE, 0 dòng thì INSERT; nơi gọi mở giao dịch. {@code forgotten} cộng 1 vào số lần quên.
      */
-    public void save(long userId, long wordId, int box, LocalDate nextReview, LocalDate today, long now) {
+    public void save(long userId, long wordId, int box, LocalDate nextReview, LocalDate today, long now,
+                     boolean forgotten) {
         SQLiteDatabase db = database.getWritableDatabase();
+        int lapse = forgotten ? 1 : 0;
         db.execSQL("UPDATE card_progress SET box = ?, next_review_date = ?, last_reviewed_at = ?, "
-                        + "review_count = review_count + 1, updated_at = ?, dirty = 1 "
+                        + "review_count = review_count + 1, lapse_count = lapse_count + ?, updated_at = ?, dirty = 1 "
                         + "WHERE user_id = ? AND word_id = ?",
-                new Object[]{box, nextReview.toString(), now, now, userId, wordId});
+                new Object[]{box, nextReview.toString(), now, lapse, now, userId, wordId});
         if (findBox(userId, wordId) != null) {
             return;
         }
@@ -69,6 +71,7 @@ public final class CardProgressDao {
         values.put(CardProgress.FIRST_LEARNED_DATE, today.toString());
         values.put(CardProgress.LAST_REVIEWED_AT, now);
         values.put(CardProgress.REVIEW_COUNT, 1);
+        values.put(CardProgress.LAPSE_COUNT, lapse);
         values.put(Sync.UPDATED_AT, now);
         db.insertOrThrow(CardProgress.TABLE, null, values);
     }

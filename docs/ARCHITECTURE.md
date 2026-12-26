@@ -39,15 +39,16 @@ flowchart LR
 | `sync` | `SyncManager` (một lượt đẩy + kéo), `SyncScheduler` (khi nào chạy) |
 | `reminder` | `ReminderScheduler` (AlarmManager), `ReminderReceiver`, `BootReceiver` (đặt lại báo thức sau khi khởi động máy) |
 
-Một thao tác điển hình, ví dụ chấm một thẻ flashcard: `FlashcardViewModel.rate` → `StudyService.rate` (chạy trên `dbWrite`) → `StudyRepository.rate` → `LeitnerScheduler.nextBox` tính hộp mới, `CardProgressDao` ghi hộp mới và đánh dấu `dirty = 1` để lần đồng bộ sau đẩy lên server → ViewModel cập nhật `LiveData` → Fragment vẽ lại. Chỉ khi kết thúc phiên, `StudyService.finishSession` mới ghi `study_log`, chuỗi ngày và XP.
+Một thao tác điển hình, ví dụ chấm một thẻ flashcard: `FlashcardViewModel.rate` → `StudyService.rate` (chạy trên `dbWrite`) → `StudyRepository.rate` → `LeitnerScheduler.nextBox` tính hộp mới, `CardProgressDao` ghi hộp mới và đánh dấu `dirty = 1` để lần đồng bộ sau đẩy lên server → ViewModel cập nhật `LiveData` → Fragment vẽ lại. Mỗi lần chấm "Chưa nhớ" cộng 1 vào `lapse_count` của thẻ. Khi mở phiên ôn, `StudyService` lấy tối đa 500 thẻ đến hạn rồi `ReviewPriority` chọn 50 thẻ có điểm cao nhất: 3 × số lần quên + số ngày quá hạn + 2 × (5 − hộp). Chỉ khi kết thúc phiên, `StudyService.finishSession` mới ghi `study_log`, chuỗi ngày và XP.
 
 ## 3. Tính năng nằm ở đâu
 
 | Tính năng | Giao diện (`ui/…`) | Nghiệp vụ chính |
 |---|---|---|
 | Đăng ký, đăng nhập, quên mật khẩu, thiết lập lần đầu, khách | `auth` | `AuthService`, `AccountRules` |
-| Chủ đề, danh sách từ, chi tiết từ, phát âm, yêu thích | `learn`, `common/TtsHelper` | `DeckService`, `FavoriteDao` |
-| Học từ mới và ôn tập (Leitner 5 hộp, giãn cách 1-2-4-7-14 ngày, tối đa 50 thẻ/phiên) | `study` | `StudyService`, `LeitnerScheduler` |
+| Chủ đề, danh sách từ, chi tiết từ, phát âm (thường và chậm 0.6x), yêu thích | `learn`, `common/TtsHelper`, `common/Speaker` | `DeckService`, `FavoriteDao` |
+| Luyện phát âm: nói vào micro, chấm điểm 0–100 | `common/PronunciationPractice` (trình nhận dạng giọng nói của máy) | `PronunciationScorer` (Levenshtein) |
+| Học từ mới và ôn tập (Leitner 5 hộp, giãn cách 1-2-4-7-14 ngày, tối đa 50 thẻ/phiên; thẻ hay quên ôn trước) | `study` | `StudyService`, `LeitnerScheduler`, `ReviewPriority` |
 | Quiz 5 dạng câu (Anh→Việt, Việt→Anh, nghe chọn, điền từ, sắp xếp câu), lịch sử | `practice` | `QuizGenerator`, `AnswerChecker` |
 | Bộ từ tự tạo, thêm/sửa/xóa từ, import/export CSV | `deck` | `DeckEditor`, `ImportExportService`, `CsvCodec` |
 | Luyện thi TOEIC/IELTS/Aptis: làm bài có giờ, kết quả, lịch sử, tài nguyên | `exam` | `ExamService`, `ExamRules` |

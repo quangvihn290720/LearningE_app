@@ -105,6 +105,20 @@
                             app:icon="@drawable/ic_volume" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_speak_slow"
+                            style="@style/Widget.LearningE.RoundButton.Light"
+                            android:layout_marginStart="@dimen/space_3"
+                            android:contentDescription="@string/word_speak_slow"
+                            app:icon="@drawable/ic_snail" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pronounce"
+                            style="@style/Widget.LearningE.RoundButton.Light"
+                            android:layout_marginStart="@dimen/space_3"
+                            android:contentDescription="@string/pronounce_practice"
+                            app:icon="@drawable/ic_mic" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_favorite"
                             style="@style/Widget.LearningE.RoundButton.Heart"
                             android:layout_marginStart="@dimen/space_3"

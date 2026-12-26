@@ -31,7 +31,8 @@ public final class WordDao {
     public static final long NONE = -1;
 
     private static final String SELECT = "SELECT w.id, w.uuid, w.deck_id, w.term, w.reading, w.part_of_speech, "
-            + "w.meaning_vi, w.example, w.example_translation, p.box, p.next_review_date, f.word_id IS NOT NULL "
+            + "w.meaning_vi, w.example, w.example_translation, p.box, p.next_review_date, f.word_id IS NOT NULL, "
+            + "COALESCE(p.lapse_count, 0) "
             + "FROM words w LEFT JOIN card_progress p ON p.word_id = w.id AND p.user_id = ?1 "
             + "LEFT JOIN favorites f ON f.word_id = w.id AND f.user_id = ?1 AND f.deleted = 0 "
             + "WHERE w.deleted = 0 AND ";
@@ -286,6 +287,6 @@ public final class WordDao {
                 cursor.getString(4), cursor.getString(5), cursor.getString(6), cursor.getString(7),
                 cursor.getString(8));
         return new WordItem(word, cursor.isNull(9) ? null : cursor.getInt(9), cursor.getString(10),
-                cursor.getInt(11) == 1);
+                cursor.getInt(11) == 1, cursor.getInt(12));
     }
 }

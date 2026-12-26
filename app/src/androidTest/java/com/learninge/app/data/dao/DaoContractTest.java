@@ -52,12 +52,23 @@ public class DaoContractTest {
     @Test
     public void cardProgress_savedTwice_isOneDirtyRowWithNewTime() {
         CardProgressDao cards = new CardProgressDao(database);
-        cards.save(1, 11, 2, TODAY.plusDays(2), TODAY, 100);
+        cards.save(1, 11, 2, TODAY.plusDays(2), TODAY, 100, false);
         app.sql("UPDATE card_progress SET dirty = 0");
-        cards.save(1, 11, 3, TODAY.plusDays(4), TODAY, 200);
+        cards.save(1, 11, 3, TODAY.plusDays(4), TODAY, 200, false);
         assertEquals(1, app.number("SELECT COUNT(*) FROM card_progress"));
         assertEquals(1, app.number("SELECT dirty FROM card_progress"));
         assertEquals(200, app.number("SELECT updated_at FROM card_progress"));
+    }
+
+    @Test
+    public void cardProgress_forgotten_countsLapsesOnInsertAndUpdate() {
+        CardProgressDao cards = new CardProgressDao(database);
+        cards.save(1, 11, 1, TODAY.plusDays(1), TODAY, 100, true);
+        assertEquals(1, app.number("SELECT lapse_count FROM card_progress"));
+        cards.save(1, 11, 2, TODAY.plusDays(2), TODAY, 200, false);
+        cards.save(1, 11, 1, TODAY.plusDays(1), TODAY, 300, true);
+        assertEquals(2, app.number("SELECT lapse_count FROM card_progress"));
+        assertEquals(3, app.number("SELECT review_count FROM card_progress"));
     }
 
     @Test
@@ -138,7 +149,7 @@ public class DaoContractTest {
     }
 
     private void fillEverything() {
-        new CardProgressDao(database).save(1, 11, 2, TODAY, TODAY, 1);
+        new CardProgressDao(database).save(1, 11, 2, TODAY, TODAY, 1, false);
         new FavoriteDao(database).set(1, 11, true, 1);
         long deckId = new DeckDao(database).insert(1, "Bộ", null, "en", 1);
         new WordDao(database).insert(deckId, word("cat"), "en", 1);

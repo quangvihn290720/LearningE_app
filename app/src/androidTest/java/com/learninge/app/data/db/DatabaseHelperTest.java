@@ -128,6 +128,32 @@ public class DatabaseHelperTest {
         }
     }
 
+    @Test
+    public void upgradeFromVersion3_addsLapseCountAndKeepsRows() {
+        try (SQLiteDatabase old = SQLiteDatabase.create(null)) {
+            for (String[] version : new String[][]{DbSchema.V1, DbSchema.V2, DbSchema.V3}) {
+                for (String statement : version) {
+                    old.execSQL(statement);
+                }
+            }
+            old.execSQL("INSERT INTO users (id, server_uuid, email, nickname, display_name, created_at) "
+                    + "VALUES (1, 'u-1', 'a@learninge.test', 'minh', 'Minh', 0)");
+            old.execSQL("INSERT INTO languages VALUES ('en', 'Tiếng Anh', 'en-US', 'Phiên âm (IPA)', 1)");
+            old.execSQL("INSERT INTO decks (id, uuid, owner_user_id, name, name_norm, language_code, created_at, "
+                    + "updated_at) VALUES (10, 'd-10', 1, 'x', 'x', 'en', 0, 0)");
+            old.execSQL("INSERT INTO words (id, uuid, deck_id, term, meaning_vi, search_term, created_at, updated_at) "
+                    + "VALUES (100, 'w-100', 10, 'apple', 'x', 'apple', 0, 0)");
+            old.execSQL("INSERT INTO card_progress (user_id, word_id, box, next_review_date, first_learned_date, "
+                    + "last_reviewed_at, updated_at) VALUES (1, 100, 3, '2026-11-12', '2026-11-10', 0, 0)");
+            helper.onUpgrade(old, 3, 4);
+            try (Cursor cursor = old.rawQuery("SELECT box, lapse_count FROM card_progress", null)) {
+                assertTrue(cursor.moveToFirst());
+                assertEquals(3, cursor.getInt(0));
+                assertEquals(0, cursor.getInt(1));
+            }
+        }
+    }
+
     private void deck(int id, String uuid, String owner, String nameNorm, int deleted) {
         db.execSQL("INSERT INTO decks (id, uuid, owner_user_id, name, name_norm, language_code, created_at, "
                 + "updated_at, deleted) VALUES (" + id + ", '" + uuid + "', " + owner + ", 'x', '" + nameNorm

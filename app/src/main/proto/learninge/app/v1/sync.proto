@@ -108,6 +108,7 @@ message CardProgressData {
   string first_learned_date = 3;
   optional int64 last_reviewed_at_ms = 4;
   int32 review_count = 5;
+  int32 lapse_count = 6;                // số lần quên (đánh giá "Chưa nhớ" hoặc sai trong bài thi); app cũ gửi 0
 }
 message FavoriteData { int64 created_at_ms = 1; }
 message StudyLogData {

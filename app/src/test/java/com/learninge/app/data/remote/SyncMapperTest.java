@@ -23,7 +23,7 @@ public class SyncMapperTest {
         check(SyncType.WORD, "deck_uuid", "d", "term", "cat", "reading", null, "part_of_speech", "danh từ",
                 "meaning_vi", "mèo", "example", "x", "example_translation", null, "sort_order", 1, "created_at", 2L);
         check(SyncType.CARD_PROGRESS, "box", 3, "next_review_date", "2026-11-14", "first_learned_date", "2026-11-10",
-                "last_reviewed_at", 9L, "review_count", 4);
+                "last_reviewed_at", 9L, "review_count", 4, "lapse_count", 2);
         check(SyncType.FAVORITE, "created_at", 7L);
         check(SyncType.STUDY_LOG, "activity_type", "REVIEW", "ref_uuid", null, "study_date", "2026-11-10",
                 "created_at", 1L);

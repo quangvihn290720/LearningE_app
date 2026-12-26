@@ -22,6 +22,7 @@ import com.learninge.app.ui.common.Badges;
 import com.learninge.app.ui.common.BaseFragment;
 import com.learninge.app.ui.common.ErrorMessages;
 import com.learninge.app.ui.common.HeartButton;
+import com.learninge.app.ui.common.PronunciationPractice;
 import com.learninge.app.ui.common.Speaker;
 import com.learninge.app.ui.common.TtsHelper;
 
@@ -33,9 +34,16 @@ import java.util.List;
  * Chi tiết từ.
  */
 public class WordDetailFragment extends BaseFragment {
+    private PronunciationPractice pronunciation;
 
     public WordDetailFragment() {
         super(R.layout.fragment_word_detail);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        pronunciation = new PronunciationPractice(this);
     }
 
     @Override
@@ -82,6 +90,8 @@ public class WordDetailFragment extends BaseFragment {
         binding.tvExample.setText(word.example());
         showOrHide(binding.tvExampleTranslation, word.exampleTranslation());
         Speaker.bind(binding.btnSpeak, tts, word.term(), detail.language());
+        Speaker.bindSlow(binding.btnSpeakSlow, tts, word.term(), detail.language());
+        pronunciation.bind(binding.btnPronounce, word.term(), detail.language());
         if (hasExample) {
             Speaker.bind(binding.btnSpeakExample, tts, word.example(), detail.language());
         }
@@ -131,8 +141,10 @@ public class WordDetailFragment extends BaseFragment {
         }
         long days = ChronoUnit.DAYS.between(LocalDate.now(services().clock()),
                 LocalDate.parse(detail.item().nextReviewDate()));
-        return days <= 0 ? getString(R.string.word_box_due, detail.item().box())
+        String box = days <= 0 ? getString(R.string.word_box_due, detail.item().box())
                 : getString(R.string.word_box_in_days, detail.item().box(), days);
+        int lapses = detail.item().lapseCount();
+        return lapses > 0 ? getString(R.string.word_lapses, box, lapses) : box;
     }
 
     private static void showOrHide(android.widget.TextView view, String text) {

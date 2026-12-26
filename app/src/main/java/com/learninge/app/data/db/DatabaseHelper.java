@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
  */
 public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "learninge.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     public DatabaseHelper(Context context) {
         this(context, DATABASE_NAME);
@@ -34,6 +34,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         run(db, DbSchema.V1);
         run(db, DbSchema.V2);
         run(db, DbSchema.V3);
+        run(db, DbSchema.V4);
     }
 
     @Override
@@ -44,6 +45,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 3) {
             run(db, DbSchema.V3);
+        }
+        if (oldVersion < 4) {
+            run(db, DbSchema.V4);
         }
     }
 
