@@ -86,19 +86,19 @@
           <mxGeometry x="0" y="41.46" width="181.05" height="149.56" as="geometry" />
         </mxCell>
         <mxCell id="c29" value="&lt;i&gt;«record»&lt;/i&gt;&lt;br&gt;WordItem" style="swimlane;html=1;fillColor=#ECEBFF;strokeColor=#5146E0;strokeWidth=0.5;fontFamily=Arial;fontSize=13;startSize=41.46;swimlaneFillColor=#FFFFFF;container=1;collapsible=0;fontStyle=0;swimlaneLine=1;rounded=1;absoluteArcSize=1;arcSize=10;fontColor=#1E1B3A;spacing=0;verticalAlign=middle;align=center;spacingLeft=30;" parent="c3" vertex="1">
-          <mxGeometry x="430" y="270" width="225.59" height="136.11" as="geometry" />
+          <mxGeometry x="430" y="270" width="225.59" height="151.84" as="geometry" />
         </mxCell>
         <mxCell id="c30" value="C" style="ellipse;html=1;fillColor=#ADD1B2;strokeColor=#181818;strokeWidth=1;fontFamily=Arial;fontSize=11;fontStyle=1;fontColor=#000000;" parent="c29" vertex="1">
           <mxGeometry x="68.71" y="10.73" width="20" height="20" as="geometry" />
         </mxCell>
         <mxCell id="c31" value="" style="line;html=1;strokeColor=#5146E0;strokeWidth=0.5;fillColor=none;dashed=0;" parent="c29" vertex="1">
-          <mxGeometry x="0" y="108.38" width="225.59" height="8" as="geometry" />
+          <mxGeometry x="0" y="124.11" width="225.59" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="c32" value="+Word word&lt;br&gt;+Integer box&lt;br&gt;+String nextReviewDate&lt;br&gt;+boolean isFavorite" style="text;html=1;fontFamily=Arial;strokeColor=none;fillColor=none;whiteSpace=nowrap;fontSize=13;fontColor=#1E1B3A;spacing=0;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4.44;" parent="c29" vertex="1">
-          <mxGeometry x="0" y="41.46" width="225.59" height="70.92" as="geometry" />
+        <mxCell id="c32" value="+Word word&lt;br&gt;+Integer box&lt;br&gt;+String nextReviewDate&lt;br&gt;+boolean isFavorite&lt;br&gt;+int lapseCount" style="text;html=1;fontFamily=Arial;strokeColor=none;fillColor=none;whiteSpace=nowrap;fontSize=13;fontColor=#1E1B3A;spacing=0;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4.44;" parent="c29" vertex="1">
+          <mxGeometry x="0" y="41.46" width="225.59" height="86.65" as="geometry" />
         </mxCell>
         <mxCell id="c33" value="+status() : LeitnerScheduler.Status" style="text;html=1;fontFamily=Arial;strokeColor=none;fillColor=none;whiteSpace=nowrap;fontSize=13;fontColor=#1E1B3A;spacing=0;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4.24;" parent="c29" vertex="1">
-          <mxGeometry x="0" y="112.38" width="225.59" height="23.73" as="geometry" />
+          <mxGeometry x="0" y="128.11" width="225.59" height="23.73" as="geometry" />
         </mxCell>
         <mxCell id="c34" value="&lt;i&gt;«record»&lt;/i&gt;&lt;br&gt;WordDetail" style="swimlane;html=1;fillColor=#ECEBFF;strokeColor=#5146E0;strokeWidth=0.5;fontFamily=Arial;fontSize=13;startSize=41.46;swimlaneFillColor=#FFFFFF;container=1;collapsible=0;fontStyle=0;swimlaneLine=1;rounded=1;absoluteArcSize=1;arcSize=10;fontColor=#1E1B3A;spacing=0;verticalAlign=middle;align=center;spacingLeft=28.35;" parent="c3" vertex="1">
           <mxGeometry x="308" y="65.5" width="141.74" height="96.65" as="geometry" />
